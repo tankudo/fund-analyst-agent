@@ -15,7 +15,7 @@ Built to show the full path from raw PDFs to a tested agent service:
 
 ## Status
 - [x] Step 1: repository, Spark session, tests, CI
-- [x] Step 2: PySpark document pipeline and chunking (`python -m fund_agent.pipeline`)
+- [x] Step 2: PySpark document pipeline and chunking (`python -m fund_agent.pipeline`), tuned on 10 iShares factsheets
 - [ ] Step 3: embeddings
 - [ ] Step 4: agent, skills and tools
 - [ ] Step 5: evaluation

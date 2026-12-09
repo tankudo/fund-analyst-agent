@@ -9,5 +9,6 @@ def get_spark(app_name: str = "fund-analyst-agent") -> SparkSession:
         .master("local[*]")
         .config("spark.sql.shuffle.partitions", "4")
         .config("spark.ui.showConsoleProgress", "false")
+        .config("spark.ui.enabled", "false")
         .getOrCreate()
     )

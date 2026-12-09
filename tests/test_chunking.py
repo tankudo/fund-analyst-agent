@@ -19,6 +19,12 @@ def test_clean_text_joins_hyphenated_words():
     ("Charges", True), ("RISK AND REWARD PROFILE", True), ("Past performance", True),
     ("The fund is in category 6 because of volatility.", False), ("", False),
     ("Ongoing charges 0.20%.", False),
+    # found on real iShares factsheets
+    ("KEY FACTS", True), ("KEY RISKS", True), ("GLOSSARY", True), ("SECTOR BREAKDOWN (%)", True),
+    ("CUMULATIVE & ANNUALISED PERFORMANCE", True),
+    ("performance calculation. Source: Blackrock", False),
+    ("PAST PERFORMANCE DOES NOT GUARANTEE THE FUTURE ONES", False),
+    ("GBP USD EUR", False), ("SWDA", False), ("CSPEH", False), ("RIC SWDA.L IWDA.L IWDA.AS", False),
 ])
 def test_is_heading(line, expected):
     assert is_heading(line) is expected

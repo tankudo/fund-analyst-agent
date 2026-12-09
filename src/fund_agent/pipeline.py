@@ -10,6 +10,7 @@ import io
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql import types as T
+from pyspark.sql.window import Window
 
 from fund_agent.chunking import STRATEGIES, clean_text
 from fund_agent.spark import get_spark
@@ -48,9 +49,14 @@ def make_chunk_udf(strategy: str):
 
 
 def load_documents(spark: SparkSession, path: str) -> DataFrame:
-    """One row per PDF: doc_id (file name), path, binary content."""
-    return (spark.read.format("binaryFile").option("pathGlobFilter", "*.pdf").load(path)
-            .select(F.element_at(F.split("path", "/"), -1).alias("doc_id"), "path", "content"))
+    """One row per distinct PDF: doc_id (file name), path, binary content.
+    The same file downloaded twice ("fund.pdf", "fund (1).pdf") has the same content hash and is kept once,
+    so it does not get double weight in search."""
+    docs = (spark.read.format("binaryFile").option("pathGlobFilter", "*.pdf").load(path)
+            .select(F.element_at(F.split("path", "/"), -1).alias("doc_id"), "path", "content",
+                    F.sha2("content", 256).alias("content_hash")))
+    first = F.row_number().over(Window.partitionBy("content_hash").orderBy(F.length("doc_id"), "doc_id"))
+    return docs.withColumn("_n", first).filter("_n = 1").drop("_n")
 
 
 def build_chunks(docs: DataFrame, strategies=("fixed", "section")) -> DataFrame:

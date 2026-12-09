@@ -15,7 +15,8 @@ KNOWN_HEADINGS = [
     "objectives and investment policy", "objective", "investment policy", "risk and reward profile",
     "risk indicator", "charges", "ongoing charges", "past performance", "performance", "practical information",
     "what is this product", "what are the risks", "what are the costs", "how long should i hold it",
-    "fund facts", "portfolio", "top holdings", "sector allocation", "key facts",
+    "fund facts", "portfolio", "top holdings", "sector allocation", "key facts", "key risks", "key benefits",
+    "glossary",
 ]
 HEADING_RE = re.compile(r"^\s*(" + "|".join(re.escape(h) for h in KNOWN_HEADINGS) + r")\b.{0,60}$", re.IGNORECASE)
 
@@ -35,16 +36,23 @@ def clean_text(text: str) -> str:
 
 
 def is_heading(line: str) -> bool:
-    """A known fund-document heading, or a short line in capitals (e.g. 'RISK AND REWARD PROFILE')."""
+    """A known fund-document heading, or a short line in capitals (e.g. 'RISK AND REWARD PROFILE').
+
+    Rules found on real iShares factsheets:
+    - body lines can start with a heading word ("Ongoing charges 0.20%.", "performance calculation. Source: ..."),
+      so a heading has no digits and no full stop anywhere;
+    - capital lines are also disclaimers ("PAST PERFORMANCE DOES NOT GUARANTEE ...") and ticker codes
+      ("SWDA", "GBP USD EUR"), so a heading has at most 6 words, and a capital one at least one word of 6+ letters.
+    """
     s = line.strip()
-    # Headings are short labels: no numbers, no full stop. This keeps body lines such as
-    # "Ongoing charges 0.20%." in the text even though they start with a heading word.
-    if not s or len(s) > 80 or len(s.split()) > 8 or any(c.isdigit() for c in s) or s.endswith("."):
+    if not s or len(s) > 80 or len(s.split()) > 6 or any(c.isdigit() for c in s) or "." in s:
         return False
     if HEADING_RE.match(s):
         return True
+    words = s.split()
     letters = [c for c in s if c.isalpha()]
-    return len(letters) >= 4 and all(c.isupper() for c in letters) and len(s.split()) <= 8
+    return (len(letters) >= 4 and all(c.isupper() for c in letters) and len(words) <= 6
+            and max(len(w.strip("()&%,:")) for w in words) >= 6)
 
 
 def fixed_chunks(text: str, size: int = 200, overlap: int = 40) -> list[Chunk]:
